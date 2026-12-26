@@ -1,0 +1,269 @@
+{
+  "name": "Monitor Shopify and product catalogs for US & Canada recalls via Apify",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York"
+  },
+  "pinData": {},
+  "nodes": [
+    {
+      "name": "Overview",
+      "id": "a19d5710-2f89-4c76-9e7c-100000000001",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -680,
+        -290
+      ],
+      "parameters": {
+        "content": "## Weekly North America Product Recall Monitor\nScreen a Shopify storefront or SKU/UPC product list against US CPSC, openFDA (food, drug, device), and Health Canada recalls.\n\n### Setup before activation\n1. Create an Apify account and review [pricing](https://apify.com/alx_yzy/north-america-product-recall-monitor). Pay-Per-Event pricing is USD 0.05 per started 100 checked products (Free tier, lower on higher tiers) plus a small Actor start event. This template sets `maxTotalChargeUsd=0.10` per run.\n2. In **Run Apify Recall Monitor**, attach a Header Auth credential: Header Name `Authorization`, Value `Bearer YOUR_APIFY_TOKEN`.\n3. In **Configure catalog input**, set your public HTTPS `shopifyStoreUrl` and/or direct `products` list.\n4. Configure your **Slack Incoming Webhook URL** and/or **SMTP** credentials (disable whichever channel you do not use) and replace `example.invalid` addresses.\n5. Run once manually to verify output, then activate.\n\n*Disclaimer: CLEAR means no reliable match in queried feeds, not a safety certification. Always verify affected lot/model/serial numbers against the official agency notice.*",
+        "width": 580,
+        "height": 720,
+        "color": 5
+      }
+    },
+    {
+      "name": "Schedule",
+      "id": "a19d5710-2f89-4c76-9e7c-100000000002",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -20
+      ],
+      "parameters": {
+        "content": "## 1. Weekly schedule\nRuns every Monday at 08:00 America/New_York once activated. Imported inactive by default.",
+        "width": 270,
+        "height": 340,
+        "color": 7
+      }
+    },
+    {
+      "name": "Catalog input",
+      "id": "a19d5710-2f89-4c76-9e7c-100000000003",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        250,
+        -90
+      ],
+      "parameters": {
+        "content": "## 2. Catalog input\nProvide a public HTTPS `shopifyStoreUrl` (reads `/products.json`, up to 1,000 variants) and/or a direct `products` array with `title`, `brand`, `sku`, and `upc`.",
+        "width": 310,
+        "height": 410,
+        "color": 7
+      }
+    },
+    {
+      "name": "Apify Recall Monitor",
+      "id": "a19d5710-2f89-4c76-9e7c-100000000004",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        580,
+        -130
+      ],
+      "parameters": {
+        "content": "## 3. Apify Recall Monitor\nCalls `alx_yzy~north-america-product-recall-monitor` synchronously via Apify API with `maxTotalChargeUsd=0.10`. Attach your private Header Auth credential (`Authorization: Bearer ...`).",
+        "width": 330,
+        "height": 450,
+        "color": 7
+      }
+    },
+    {
+      "name": "Filter note",
+      "id": "a19d5710-2f89-4c76-9e7c-100000000005",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        930,
+        -130
+      ],
+      "parameters": {
+        "content": "## 4. Filter RECALL_MATCH\nKeeps only `status === 'RECALL_MATCH'` items, deduplicates by agency + recallId + SKU/title, and stops silently when 0 matches are found.",
+        "width": 330,
+        "height": 450,
+        "color": 7
+      }
+    },
+    {
+      "name": "Slack and Email alerts",
+      "id": "a19d5710-2f89-4c76-9e7c-100000000006",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1280,
+        -170
+      ],
+      "parameters": {
+        "content": "## 5. Alert delivery (Slack / Email)\nReplace the placeholder Slack Incoming Webhook URL and/or configure SMTP credentials with real sender/recipient addresses. Disable either branch if you only need one channel.",
+        "width": 360,
+        "height": 620,
+        "color": 7
+      }
+    },
+    {
+      "name": "Every Monday 08:00",
+      "id": "b29d5710-2f89-4c76-9e7c-200000000001",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        40,
+        200
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Configure catalog input",
+      "id": "b29d5710-2f89-4c76-9e7c-200000000002",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        340,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// Option A: set shopifyStoreUrl to your public HTTPS Shopify store (e.g. https://yourstore.com)\n// Option B: pass a direct products array (up to 1,000 items per run)\nreturn [\n  {\n    json: {\n      shopifyStoreUrl: '',\n      products: [\n        { title: 'Anker PowerCore 10000', brand: 'Anker', sku: 'A1263', upc: '' },\n        { title: 'Stanley Switchback Travel Mug', brand: 'Stanley', sku: '20-01437', upc: '' },\n        { title: 'Generic Ceramic Coffee Cup', brand: 'Generic', sku: '', upc: '' }\n      ]\n    }\n  }\n];"
+      }
+    },
+    {
+      "name": "Run Apify Recall Monitor",
+      "id": "b29d5710-2f89-4c76-9e7c-200000000003",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        680,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/alx_yzy~north-america-product-recall-monitor/run-sync-get-dataset-items?maxTotalChargeUsd=0.10&timeout=120",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 180000
+        }
+      }
+    },
+    {
+      "name": "Filter RECALL_MATCH",
+      "id": "b29d5710-2f89-4c76-9e7c-200000000004",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1030,
+        200
+      ],
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((item) => item.json).filter(Boolean);\nconst seen = new Set();\nconst matches = [];\n\nfor (const r of rows) {\n  if (r.status !== 'RECALL_MATCH') continue;\n  const dedupKey = `${r.agency || ''}:${r.recallId || ''}:${r.sku || r.title || ''}`;\n  if (seen.has(dedupKey)) continue;\n  seen.add(dedupKey);\n  matches.push(r);\n}\n\nif (!matches.length) {\n  return [];\n}\n\nconst lines = matches.map((r, i) => {\n  const idPart = [r.brand, r.sku ? `SKU: ${r.sku}` : '', r.upc ? `UPC: ${r.upc}` : ''].filter(Boolean).join(' | ');\n  return [\n    `${i + 1}. ${r.title}${idPart ? ' (' + idPart + ')' : ''}`,\n    `   Agency: ${r.agency} | Recall ID: ${r.recallId} | Score: ${r.confidenceScore}`,\n    `   Hazard: ${r.hazard || 'See official notice'}`,\n    `   Official notice: ${r.officialUrl}`\n  ].join('\\n');\n});\n\nconst disclaimer = 'Note: Potential recall match only. Verify affected model, serial, and lot numbers on the official agency notice before taking action.';\nconst subject = `[Recall Alert] ${matches.length} potential match(es) detected`;\nconst emailText = `${subject}\\n\\n${lines.join('\\n\\n')}\\n\\n${disclaimer}`;\nconst slackText = `*${subject}*\\n\\n${lines.join('\\n\\n')}\\n\\n_${disclaimer}_`;\n\nreturn [{\n  json: {\n    count: matches.length,\n    subject,\n    slackText,\n    emailText,\n    matches\n  }\n}];"
+      }
+    },
+    {
+      "name": "Slack recall alert",
+      "id": "b29d5710-2f89-4c76-9e7c-200000000005",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1400,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://hooks.slack.com/services/REPLACE_WITH/YOUR_SLACK/WEBHOOK",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $json.slackText }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      }
+    },
+    {
+      "name": "Email recall alert",
+      "id": "b29d5710-2f89-4c76-9e7c-200000000006",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1400,
+        300
+      ],
+      "parameters": {
+        "fromEmail": "alerts@example.invalid",
+        "toEmail": "compliance@example.invalid",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.emailText }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Every Monday 08:00": {
+      "main": [
+        [
+          {
+            "node": "Configure catalog input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configure catalog input": {
+      "main": [
+        [
+          {
+            "node": "Run Apify Recall Monitor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Apify Recall Monitor": {
+      "main": [
+        [
+          {
+            "node": "Filter RECALL_MATCH",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter RECALL_MATCH": {
+      "main": [
+        [
+          {
+            "node": "Slack recall alert",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Email recall alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
